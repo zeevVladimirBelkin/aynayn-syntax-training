@@ -8,7 +8,7 @@ The repository imports the existing JavaScript parser from a separate checkout r
 
 ## Run locally
 
-Requirements: Node.js 22+, Git, curl, a separate compatible AynAyn checkout (by default ../web_extension). The parser's src/lex files must be clean; each cache records the Git revision. The initial reference revision of the development checkout is 54c6d8edd8b80d028043d5f9b4d5da0ec2db4f5d; a compatible public source snapshot may have a different commit ID.
+Requirements: Node.js 22.15+, Git, curl, a separate compatible AynAyn checkout (by default ../web_extension). The parser's src/lex files must be clean; each cache records the Git revision. The initial reference revision of the development checkout is 54c6d8edd8b80d028043d5f9b4d5da0ec2db4f5d; a compatible public source snapshot may have a different commit ID.
 
 ```sh
 npm test
@@ -29,6 +29,18 @@ See [Experiment 002](docs/experiment-002.md) for the reproducible full-corpus wo
 ## Learned chart pruning
 
 See [Experiment 003](docs/experiment-003.md) for the in-memory research adapter and results on full development and test corpora. The hybrid grammar/learned score improves candidate selection within the existing chart limits, but latency is not yet suitable for production.
+
+## Cached scoring and iterative training
+
+See [Experiment 004](docs/experiment-004.md) for the optional cached scorer and retraining on candidates from the learned chart. CPU use fell on a dev sample, and retraining gave mixed results.
+
+## Learning from chart-pruning decisions
+
+See [Experiment 005](docs/experiment-005.md) for bounded collection of rejected and surviving subtrees, pairwise training with fixed grammar offsets, and mixed held-out results. All three corpus oracles improved, but PUD top-tree accuracy did not.
+
+## Separate pruning and final ranking
+
+See [Experiment 006](docs/experiment-006.md) for independent final-tree scoring and dedicated listwise training on the surviving candidate pools. The selected model improves labeled F1 and case accuracy on both previously used test splits relative to Experiment 005.
 
 ## Licenses and data
 

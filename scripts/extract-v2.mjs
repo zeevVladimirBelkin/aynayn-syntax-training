@@ -7,6 +7,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {execFileSync,spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {loadResearchParser} from '../lib/chart-adapter.mjs';
 import {parseConllu,treeLabels} from '../lib/conllu.mjs';
 import {positionsFromText,featuresV2} from '../lib/features-v2.mjs';
 
@@ -18,6 +20,11 @@ const root=path.resolve(extension);
 const revision=execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const dirty=execFileSync('git',['-C',root,'status','--porcelain','--untracked-files=no','--','src/lex'],{encoding:'utf8'}).trim();
 if(dirty)throw Error('Parser sources must be committed: '+dirty);
+const modelPath=process.env.AYNAYN_CANDIDATE_MODEL;
+const modelBytes=modelPath?await fs.readFile(modelPath):null;
+const model=modelBytes?JSON.parse(modelBytes):null;
+if(model&&model.revision!==revision)throw Error('Candidate model revision mismatch');
+const policy=model?{modelSha256:createHash('sha256').update(modelBytes).digest('hex'),alpha:1,grammarWeight:1}:null;
 await fs.mkdir(directory,{recursive:true});
 if(shardArg===undefined){
  const tasks=Array.from({length:workers},(_,i)=>new Promise((resolve,reject)=>{
@@ -26,9 +33,9 @@ if(shardArg===undefined){
  }));
  await Promise.all(tasks);
  const shards=await Promise.all(Array.from({length:workers},async(_,i)=>JSON.parse(await fs.readFile(path.join(directory,'shard-'+i+'.json'),'utf8'))));
- if(shards.some((s,i)=>s.revision!==revision||s.schema!==2||s.shard!==i||s.workers!==workers||s.corpus!==path.basename(corpus)))throw Error('Inconsistent shards');
+ if(shards.some((s,i)=>s.revision!==revision||s.schema!==2||s.shard!==i||s.workers!==workers||s.corpus!==path.basename(corpus)||JSON.stringify(s.policy??null)!==JSON.stringify(policy)))throw Error('Inconsistent shards');
  const counts=['sentences','complete','gold','goldCases','groupCount'];
- const meta={schema:2,revision,corpus:path.basename(corpus),workers,...Object.fromEntries(counts.map(k=>[k,shards.reduce((a,s)=>a+s[k],0)]))};
+ const meta={schema:2,revision,policy,corpus:path.basename(corpus),workers,...Object.fromEntries(counts.map(k=>[k,shards.reduce((a,s)=>a+s[k],0)]))};
  await fs.writeFile(path.join(directory,'manifest.json'),JSON.stringify(meta,null,2));
  console.log(JSON.stringify(meta));
 }else{
@@ -37,7 +44,7 @@ if(shardArg===undefined){
  const prev=globalThis.fetch;
  globalThis.fetch=async url=>{const u=new URL(url);if(u.protocol!=='file:')throw Error('Unexpected parser fetch '+u);return {ok:true,text:()=>fs.readFile(u,'utf8')};};
  let parser;
- try{parser=await import(pathToFileURL(path.join(root,'src/lex/syntax/arabic.js')).href);await parser.prepareArabicSyntax();}finally{globalThis.fetch=prev;}
+ try{if(model){const research=await loadResearchParser(root,model.weights,1,1);parser={analyzeArabicSyntax:research.analyze};}else{parser=await import(pathToFileURL(path.join(root,'src/lex/syntax/arabic.js')).href);await parser.prepareArabicSyntax();}}finally{globalThis.fetch=prev;}
  const sentences=parseConllu(await fs.readFile(corpus,'utf8'));
  const groups=[],names=[],ids=new Map();
  function encode(x){const v=[];for(const [k,n] of Object.entries(x)){let id=ids.get(k);if(id===undefined){id=names.length;ids.set(k,id);names.push(k);}if(n)v.push(id,n);}return v;}
@@ -51,7 +58,7 @@ if(shardArg===undefined){
   }
   if(count%200===0)console.error('Shard '+shard+': '+count+' sentences');
  }
- const out={schema:2,revision,corpus:path.basename(corpus),workers,shard,sentences:count,complete,gold,goldCases,groupCount:groups.length,names,groups};
+ const out={schema:2,revision,policy,corpus:path.basename(corpus),workers,shard,sentences:count,complete,gold,goldCases,groupCount:groups.length,names,groups};
  await fs.writeFile(path.join(directory,'shard-'+shard+'.json'),JSON.stringify(out));
  console.log('Shard '+shard+': '+count+' sentences, '+groups.length+' groups');
 }
