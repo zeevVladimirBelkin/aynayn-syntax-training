@@ -4,7 +4,7 @@ Research tools for learning compact morphosyntactic ranking weights for the [Ayn
 
 ## Design
 
-The repository imports the existing JavaScript parser from a separate checkout rather than maintaining a second grammar. The current prototype reranks returned full trees and partial fragments independently. It does not yet influence pruning within the chart. The initial optimizer is a deterministic pairwise linear ranker in JavaScript, with no dependencies or neural runtime. It uses dependency roles, POS, direction, distance, morphological agreement, case, and the original rank. Neither gold annotations nor raw lexical forms are used as input features.
+The repository imports the existing JavaScript parser from a separate checkout rather than maintaining a second grammar. The research workflow now supports both reranking returned full trees and partial fragments and experimental learned scoring during chart pruning, without modifying the production parser. The initial optimizer is a deterministic pairwise linear ranker in JavaScript, with no dependencies or neural runtime. It uses dependency roles, POS, direction, distance, morphological agreement, case, and the original rank. Neither gold annotations nor raw lexical forms are used as input features.
 
 ## Run locally
 
@@ -22,6 +22,14 @@ To score a frozen model on a separately extracted cache, use `npm run evaluate -
 
 Omit the sample size for full-corpus extraction. For another checkout specify the extension path as the fourth extraction argument (use Infinity as the sample size for all sentences). The sampling is deterministic and distributed across the corpus. Development results select the epoch count; PADT-test and PUD-test must not be used for training or tuning. The reported labeled F1 uses orthographic surface tokens, excluding punctuation, root arcs and dependencies internal to a surface token. It is not standard UD LAS. The oracle here maximizes a combined link/case utility per fixed group, not necessarily corpus F1.
 
+## Full-corpus listwise experiment
+
+See [Experiment 002](docs/experiment-002.md) for the reproducible full-corpus workflow, model selection and held-out results. The V2 implementation supports compact sharded caches and a deterministic listwise learner. Its best dev model uses only input-derived structural features (no original-rank feature), improving labeled F1 on PADT-test and PUD-test. It remains a post-hoc research reranker, not a chart-pruning or production implementation.
+
+## Learned chart pruning
+
+See [Experiment 003](docs/experiment-003.md) for the in-memory research adapter and results on full development and test corpora. The hybrid grammar/learned score improves candidate selection within the existing chart limits, but latency is not yet suitable for production.
+
 ## Licenses and data
 
 New code in this repository is MPL-2.0 (see LICENSE). The external AynAyn parser remains under its own license; no parser source is copied here.
@@ -31,4 +39,4 @@ New code in this repository is MPL-2.0 (see LICENSE). The external AynAyn parser
 
 The downloader verifies exact upstream Git blob hashes. Corpus files, feature caches, fitted models and experiment outputs are deliberately ignored by Git. Do not publish PADT-trained weights or integrate them into commercial production until applicable data/derived-artifact licensing has been resolved. MPL-2.0 covers this project's authored code, not external data or fitted artifacts.
 
-The experimental ranking weights are not production-ready. A future shared feature schema and chart-pruning integration need held-out evaluation and separate tashkeel regression testing.
+The experimental ranking weights are not production-ready. Production integration needs performance optimization, validation of the shared feature schema, and separate tashkeel regression testing.
