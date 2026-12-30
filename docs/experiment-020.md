@@ -57,7 +57,7 @@ Train-only structural scan:
 - 8,880,873 words in those documents.
 - 366,285 comma tokens; zero Arabic `،` tokens (the corpus normalizes to Western commas).
 - Comma dependency heads are predominantly nominal: NOUN 162,110; ADJ 83,004; PROPN 40,406; VERB 36,423; PRON 23,332.
-- First conservative dependency-arc proxies found 10,617 enumeration candidates, 39 apposition candidates, and 816 clause-separator candidates. These counts are intentionally conservative and are not accuracy figures or gold labels.
+- A strict immediate-neighbor heuristic was very sparse (10,617 enumeration, 39 apposition, 816 clause-separator candidates). A more useful span-crossing heuristic labels a comma when a relevant dependency arc crosses its token position. It produced weak candidates for clause coordination 178,706; subordinate clauses 44,417; enumeration 72,792; parenthetical 8,500; apposition 790. The same comma may receive multiple weak roles. These are automatically derived candidate counts, not accuracy figures or gold labels; the large counts in particular require manual precision checks.
 
 An exact normalized-text overlap audit found 20 documents shared with AraSeg: 14 Train/Train, 5 Dev/Dev, 1 Test/Test. No cross-split exact overlap was found, and none of the 360 AraSeg annotation-seed documents matched the BAREC documents exactly. Continue to exclude exact overlaps if BAREC-derived weak labels are used in later evaluation.
 
